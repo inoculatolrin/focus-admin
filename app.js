@@ -19,6 +19,56 @@ function card(target, title, details) {
 }
 
 let map, layers, devices = [];
+const deviceName = d => d.display_name || d.name;
+const editor = el("editor");
+const fields = ["display_name", "owner_name", "model", "note"];
+let editing;
+
+function setSaving(busy) {
+  el("save").disabled = el("cancel").disabled = busy;
+  el("save").textContent = busy ? "儲存中…" : "儲存";
+  for (const field of fields) el(field).readOnly = busy;
+}
+
+function editDevice(d) {
+  editing = d.device_id;
+  setSaving(false);
+  el("editError").textContent = "";
+  el("display_name").placeholder = d.name;
+  for (const field of fields) el(field).value = d[field] || "";
+  editor.showModal();
+}
+
+el("cancel").onclick = () => editor.close();
+editor.oncancel = event => {
+  if (el("save").disabled) event.preventDefault();
+};
+el("profile").onsubmit = async event => {
+  event.preventDefault();
+  if (el("save").disabled) return;
+  const request = generation;
+  const params = {p_device_id:editing};
+  for (const field of fields) params["p_" + field] = el(field).value.trim();
+  setSaving(true);
+  el("editError").textContent = "";
+  try {
+    const {error} = await db.rpc("admin_update_device", params);
+    if (request !== generation) return;
+    if (error) {
+      el("editError").textContent = error.code === "P0001" ?
+        "儲存失敗，" + error.message : "儲存失敗，請確認管理權限、資料庫設定及網路連線。";
+      return;
+    }
+  } catch {
+    if (request === generation) el("editError").textContent = "儲存失敗，請檢查連線後重試。";
+    return;
+  } finally {
+    if (request === generation) setSaving(false);
+  }
+  editor.close();
+  await refresh(params.p_device_id);
+};
+
 function valid(lat, lon) {
   return Number.isFinite(lat) && Math.abs(lat) <= 90 &&
     Number.isFinite(lon) && Math.abs(lon) <= 180;
@@ -42,7 +92,7 @@ function addLinks(parent, d, includeView = false) {
   link("Google 導航", "https://www.google.com/maps/dir/?api=1&destination=" + coords);
   link("Apple 地圖", "https://maps.apple.com/?daddr=" + coords + "&dirflg=d");
   link("高德導航", "https://uri.amap.com/navigation?to=" + lon + "," + lat + "," +
-    encodeURIComponent(d.name) + "&mode=car&coordinate=wgs84&callnative=1");
+    encodeURIComponent(deviceName(d)) + "&mode=car&coordinate=wgs84&callnative=1");
   parent.append(group);
 }
 
@@ -67,7 +117,7 @@ function drawMap(device, rows) {
       for (const row of [...rows].reverse()) {
         if (valid(row.latitude,row.longitude)) points.push([row.latitude,row.longitude]);
       }
-      status.textContent = device.name + " ・" + (points.length ? "軌跡共 " + points.length + " 點" : "尚無有效定位紀錄");
+      status.textContent = deviceName(device) + " ・" + (points.length ? "軌跡共 " + points.length + " 點" : "尚無有效定位紀錄");
       if (points.length > 1) L.polyline(points,{color:"#1261ac",weight:4}).addTo(layers);
       for (const pt of points) {
         L.circleMarker(pt,{radius:5,color:"#101c24",weight:2,fillColor:"#66e4cc",fillOpacity:1}).addTo(layers);
@@ -81,7 +131,7 @@ function drawMap(device, rows) {
           L.circle(pt,{radius:d.last_accuracy_m,interactive:false}).addTo(layers);
         }
         const popup = document.createElement("div");
-        popup.textContent = d.name + " ・定位時間 " + date(d.last_recorded_at);
+        popup.textContent = deviceName(d) + " ・定位時間 " + date(d.last_recorded_at);
         addLinks(popup,d);
         L.marker(pt,{alt:"裝置位置"}).bindPopup(popup,{maxWidth:220}).addTo(layers);
       }
@@ -103,6 +153,8 @@ el("all").onclick = () => {
 };
 
 function reset() {
+  if (editor.open) editor.close();
+  el("profile").reset();
   devices = [];
   if (map) map.remove();
   map = layers = null;
@@ -118,7 +170,7 @@ function reset() {
 
 async function showHistory(device) {
   const request = ++selection;
-  el("heading").textContent = device.name + " ・最近 50 筆";
+  el("heading").textContent = deviceName(device) + " ・最近 50 筆";
   el("history").textContent = "讀取中…";
   const {data, error} = await db.from("locations")
     .select("latitude,longitude,accuracy_m,recorded_at,trigger")
@@ -136,7 +188,7 @@ async function showHistory(device) {
   }
 }
 
-async function refresh() {
+async function refresh(savedId) {
   devices = [];
   if (layers) layers.clearLayers();
   el("mapStatus").textContent = "";
@@ -146,21 +198,42 @@ async function refresh() {
   el("heading").textContent = "最近 50 筆位置";
   el("history").textContent = "請選擇裝置";
   note("讀取中…");
-  const {data, error} = await db.from("devices").select("*").order("updated_at",{ascending:false});
+  let data;
+  try {
+    const result = await db.from("devices").select("*").order("updated_at",{ascending:false});
+    if (result.error) throw result.error;
+    data = result.data;
+  } catch {
+    if (request === generation) note((savedId ? "已儲存，但清單" : "") + "讀取失敗，請重新整理或重新登入。");
+    return;
+  }
   if (request !== generation) return;
-  if (error) return note("讀取失敗，請重新登入或檢查連線。");
-  note(data.length + " 台裝置 ・時間依本機時區顯示");
+
+  note((savedId ? "已儲存 ・" : "") + data.length + " 台裝置 ・時間依本機時區顯示");
   devices = data;
   drawMap();
   for (const d of data) {
-    const item = card("devices", d.name + " ・" + d.device_id.slice(0,8),
+    const item = card("devices", deviceName(d),
       point(d.last_latitude,d.last_longitude,d.last_accuracy_m) +
       "\n定位　" + date(d.last_recorded_at) + "\n回傳　" + date(d.updated_at));
+    const code = document.createElement("small");
+    code.textContent = " ・" + d.device_id.slice(0,8) + (savedId === d.device_id ? " ・已儲存" : "");
+    const details = item.querySelector("p");
+    details.before(code);
+    const profile = [
+      d.owner_name && "使用者　" + d.owner_name,
+      d.model && "型號　" + d.model,
+      d.note && "備註　" + d.note
+    ].filter(Boolean);
+    if (profile.length) details.textContent = profile.join("\n") + "\n" + details.textContent;
+    const edit = document.createElement("button");
+    edit.textContent = "編輯";
+    edit.onclick = () => editDevice(d);
     const button = document.createElement("button");
     button.textContent = "查看紀錄";
     button.onclick = () => showHistory(d);
     addLinks(item,d,true);
-    item.append(button);
+    item.append(button, edit);
   }
 }
 
@@ -189,7 +262,7 @@ el("login").onsubmit = async event => {
     el("submit").disabled = false;
   }
 };
-el("reload").onclick = refresh;
+el("reload").onclick = () => refresh();
 el("logout").onclick = async () => {
   reset();
   note("已清除畫面");

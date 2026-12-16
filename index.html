@@ -18,6 +18,15 @@ button{background:#66e4cc;color:#102228;cursor:pointer}button:disabled{opacity:.
 article{background:#1c303c;margin-bottom:1rem;overflow-wrap:anywhere}p{white-space:pre-line}
 section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:2rem}
 label,input{display:block}form{max-width:370px}input{width:100%;box-sizing:border-box}
+section>div{min-width:0;overflow-wrap:anywhere}
+dialog{background:#1c303c;color:inherit;border:1px solid #66e4cc;border-radius:12px;width:min(90%,420px);box-sizing:border-box}
+dialog::backdrop{background:#000a}
+dialog form{width:100%;max-width:none}
+dialog input,textarea{background:#101c24;color:#eef8fa}
+textarea{display:block;width:100%;box-sizing:border-box;font:inherit;padding:.7rem 1rem;border:0;border-radius:12px;resize:vertical}
+button+button{margin-left:.5rem}
+#cancel{background:#101c24;color:#66e4cc}
+#editError{color:#ffb9ab}
 </style>
 <h1>Focus ・位置管理</h1>
 <form id="login">
@@ -35,6 +44,17 @@ label,input{display:block}form{max-width:370px}input{width:100%;box-sizing:borde
 <div><h2>裝置</h2><div id="devices"></div></div>
 <div><h2 id="heading">最近 50 筆位置</h2><div id="history">請選擇裝置</div></div>
 </section>
+<dialog id="editor" aria-labelledby="editTitle">
+<form id="profile">
+<h2 id="editTitle">編輯裝置資料</h2>
+<label>顯示名稱<input id="display_name" maxlength="50"></label>
+<label>使用者<input id="owner_name" maxlength="50"></label>
+<label>型號<input id="model" maxlength="50"></label>
+<label>備註<textarea id="note" rows="4" maxlength="500"></textarea></label>
+<p id="editError" role="alert"></p>
+<button id="save">儲存</button><button id="cancel" type="button">取消</button>
+</form>
+</dialog>
 </main>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
