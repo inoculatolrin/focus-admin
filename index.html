@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Focus ・位置管理</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" id="mapStyle">
+<style>
+#map{width:100%;height:clamp(300px,48vh,520px);border-radius:12px;background:#1c303c}
+#map .leaflet-popup-content-wrapper,#map .leaflet-popup-tip{background:#1c303c;color:#eef8fa}
+#map .leaflet-popup-content{overflow-wrap:anywhere;font:15px/1.5 system-ui}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin:.6rem 0}
+.links a,#map .links a{padding:.55rem .65rem;border-radius:8px;color:#66e4cc;background:#101c24;text-decoration:none}
+.links a:hover{text-decoration:underline}
+body{margin:5vh auto;padding:0 5%;max-width:1080px;background:#101c24;color:#eef8fa;font:16px/1.65 system-ui}
+h1,small{color:#66e4cc}input,button,article{font:inherit;padding:.7rem 1rem;border:0;border-radius:12px;margin:.3rem 0}
+button{background:#66e4cc;color:#102228;cursor:pointer}button:disabled{opacity:.5}
+article{background:#1c303c;margin-bottom:1rem;overflow-wrap:anywhere}p{white-space:pre-line}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:2rem}
+label,input{display:block}form{max-width:370px}input{width:100%;box-sizing:border-box}
+</style>
+<h1>Focus ・位置管理</h1>
+<form id="login">
+<label>管理員電子郵件<input type="email" id="email" required autocomplete="username"></label>
+<label>密碼<input type="password" id="password" required autocomplete="current-password"></label>
+<button id="submit" disabled>登入</button>
+</form>
+<p id="notice" role="status">正在載入管理頁…</p>
+<main hidden>
+<button id="reload">重新整理</button> <button id="logout">登出</button>
+<button id="all">顯示全部裝置</button>
+<p id="mapStatus" role="status"></p>
+<div id="map" aria-label="裝置位置地圖"></div>
+<section>
+<div><h2>裝置</h2><div id="devices"></div></div>
+<div><h2 id="heading">最近 50 筆位置</h2><div id="history">請選擇裝置</div></div>
+</section>
+</main>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</html>

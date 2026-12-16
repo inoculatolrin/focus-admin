@@ -1,0 +1,1 @@
+window.focusConfig = {url: "https://kdtdomwnyzjkfaexpdmk.supabase.co", anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtkdGRvbXdueXpqa2ZhZXhwZG1rIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczODg0MTYsImV4cCI6MjExMjk2NDQxNn0.ViH8x-fI7HOwJ3dY9_g9uGVALJxCZ4jfZs_NlpDcxfo"};
